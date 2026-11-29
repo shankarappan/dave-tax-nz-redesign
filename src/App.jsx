@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, EnvelopeSimple, FileText, GlobeHemisphereWest, List, Phone, Quotes, ShieldCheck, Student, WhatsappLogo, X } from "@phosphor-icons/react";
 import { archiveArticles, articles, mediaTypes, subjects } from "./articles";
 import { testimonials } from "./testimonials";
@@ -156,12 +156,56 @@ function PageIntro({ eyebrow, title, children }) {
   return <section className="page-intro section-shell"><p className="eyebrow eyebrow--gold">{eyebrow}</p><h1>{title}</h1>{children && <p>{children}</p>}</section>;
 }
 
+const malaysiaVideo = {
+  title: "PTPTN relies on incentives because its repayment system is broken",
+  publication: "Free Malaysia Today",
+  subject: "Student Loans",
+  type: "Video",
+  columnUrl: "https://www.freemalaysiatoday.com/category/opinion/2026/04/09/ptptn-relies-on-incentives-because-its-repayment-system-is-broken",
+};
+
+function MalaysiaArchiveSection() {
+  return (
+    <section id="malaysia" aria-labelledby="malaysia-heading">
+      <h2 id="malaysia-heading">Malaysia</h2>
+      <article>
+        <h3>{malaysiaVideo.title}</h3>
+        <p>Video by {malaysiaVideo.publication}, based on Dave Ananth’s opinion column.</p>
+        <figure className="article-video-wrap article-video-wrap--portrait">
+          <div className="article-video">
+            <iframe
+              src="https://www.youtube-nocookie.com/embed/GAo6WP_afkU?rel=0"
+              title={malaysiaVideo.title + " — " + malaysiaVideo.publication}
+              loading="lazy"
+              allow="encrypted-media; picture-in-picture; fullscreen"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          </div>
+        </figure>
+        <p><a className="text-link" href={malaysiaVideo.columnUrl} target="_blank" rel="noopener noreferrer">Read Dave Ananth’s original column in Free Malaysia Today</a></p>
+      </article>
+    </section>
+  );
+}
+
 function ArchivePage() {
   const [subject, setSubject] = useState("All subjects");
   const [type, setType] = useState("All types");
   const [query, setQuery] = useState("");
-  const visible = useMemo(() => { const search = query.trim().toLowerCase(); return archiveArticles.filter((article) => (subject === "All subjects" || article.subject === subject) && (type === "All types" || article.type === type) && (!search || [article.title, article.summary, article.publication, article.relationship, article.subject, article.type].some((value) => value.toLowerCase().includes(search)))); }, [subject, type, query]);
-  return <><PageIntro eyebrow="Publication and media platform" title="Articles & Media Archive">Search by subject and publication type. External source links open the original publisher in a new tab.</PageIntro><main id="main" className="archive section-shell section-pad"><p className="archive-note"><a href={sitePath("articles-media/dave-ananth-notes-from-the-executive-full-interview/")}>Watch Dave's full interview with Mina Amso and explore the selected clips</a></p><section className="archive-note" aria-labelledby="podcast-rex-heading"><h2 id="podcast-rex-heading">Podcast Rex — Dave Ananth</h2><p>An AI-powered podcast discovery profile provided by Podcast Rex, a service of Podcast Discovery, bringing together Dave Ananth’s radio interviews and professional commentary on New Zealand taxation, student loans and economic policy.</p><p><a href="https://podcastrex.com/people/dave-ananth" target="_blank" rel="noopener noreferrer">Explore Dave Ananth’s Podcast Rex profile</a></p></section><div className="archive-tools"><label>Search archive<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles, publications and topics" /></label><label>Subject<select value={subject} onChange={(event) => setSubject(event.target.value)}><option>All subjects</option>{subjects.map((item) => <option key={item}>{item}</option>)}</select></label><label>Type<select value={type} onChange={(event) => setType(event.target.value)}><option>All types</option>{mediaTypes.map((item) => <option key={item}>{item}</option>)}</select></label></div><p className="archive-count" aria-live="polite">{visible.length} {visible.length === 1 ? "item" : "items"}</p><div className="article-grid">{visible.map((article) => <ArticleCard article={article} key={article.slug} />)}</div>{!visible.length && <p>No items match those filters.</p>}</main></>;
+  const search = query.trim().toLowerCase();
+  const matchesFilters = (item, terms) =>
+    (subject === "All subjects" || item.subject === subject) &&
+    (type === "All types" || item.type === type) &&
+    (!search || terms.some((value) => value.toLowerCase().includes(search)));
+  const visible = archiveArticles.filter((article) => matchesFilters(article, [
+    article.title, article.summary, article.publication, article.relationship, article.subject, article.type,
+  ]));
+  const showMalaysia = matchesFilters(malaysiaVideo, [
+    "Malaysia", malaysiaVideo.title, malaysiaVideo.publication, "Dave Ananth", malaysiaVideo.subject, malaysiaVideo.type,
+  ]);
+  const count = visible.length + Number(showMalaysia);
+  return <><PageIntro eyebrow="Publication and media platform" title="Articles & Media Archive">Search by subject and publication type. External source links open the original publisher in a new tab.</PageIntro><main id="main" className="archive section-shell section-pad"><p className="archive-note"><a href={sitePath("articles-media/dave-ananth-notes-from-the-executive-full-interview/")}>Watch Dave's full interview with Mina Amso and explore the selected clips</a></p><section className="archive-note" aria-labelledby="podcast-rex-heading"><h2 id="podcast-rex-heading">Podcast Rex — Dave Ananth</h2><p>An AI-powered podcast discovery profile provided by Podcast Rex, a service of Podcast Discovery, bringing together Dave Ananth’s radio interviews and professional commentary on New Zealand taxation, student loans and economic policy.</p><p><a href="https://podcastrex.com/people/dave-ananth" target="_blank" rel="noopener noreferrer">Explore Dave Ananth’s Podcast Rex profile</a></p></section><div className="archive-tools"><label>Search archive<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search titles, publications and topics" /></label><label>Subject<select value={subject} onChange={(event) => setSubject(event.target.value)}><option>All subjects</option>{subjects.map((item) => <option key={item}>{item}</option>)}</select></label><label>Type<select value={type} onChange={(event) => setType(event.target.value)}><option>All types</option>{mediaTypes.map((item) => <option key={item}>{item}</option>)}</select></label></div><p className="archive-count" aria-live="polite">{count} {count === 1 ? "item" : "items"}</p>{visible.length > 0 && <div className="article-grid">{visible.map((article) => <ArticleCard article={article} key={article.slug} />)}</div>}{showMalaysia && <MalaysiaArchiveSection />}{!count && <p>No items match those filters.</p>}</main></>;
 }
 
 function ArticlePage({ article }) {
