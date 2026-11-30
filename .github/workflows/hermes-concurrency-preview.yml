@@ -1,0 +1,70 @@
+name: Hermes concurrency preview test
+on:
+  push:
+    branches:
+      - codex/hermes-concurrency-20261130
+      - codex/hermes-concurrency-20261130-direct
+      - codex/hermes-concurrency-20261130-upload
+permissions:
+  contents: read
+concurrency:
+  group: hermes-concurrency-preview-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      source_commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select this repository's exact test source
+        id: source
+        env:
+          CURRENT_SHA: ${{ github.sha }}
+          CURRENT_REF: ${{ github.ref }}
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          let commit=process.env.CURRENT_SHA;
+          const direct=process.env.CURRENT_REF.endsWith('-upload');
+          if(direct){
+            const control=JSON.parse(readFileSync('.hermes-concurrency-source.json','utf8'));
+            if(control.site!=='davetax') throw Error('Other-site test source rejected');
+            commit=control.source_commit;
+          }
+          if(!/^[a-f0-9]{40}$/.test(commit)) throw Error('Exact test source required');
+          appendFileSync(process.env.GITHUB_OUTPUT,`commit=${commit}\ncase=${direct?'direct':'github'}\n`);
+          JS
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:sites
+      - name: Bind preview to exact source and fixture
+        env:
+          SOURCE_COMMIT: ${{ steps.source.outputs.commit }}
+          OUTPUT: dist/client
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+          const fixture=JSON.parse(readFileSync('public/.well-known/hermes-concurrency-check.json','utf8'));
+          if(fixture.site!=='davetax'||fixture.test_only!==true) throw Error('Other-site test fixture');
+          const release=JSON.parse(readFileSync('.website-release.json','utf8'));
+          if(release.site!=='davetax') throw Error('Other-site release marker');
+          mkdirSync(process.env.OUTPUT+'/.well-known',{recursive:true});
+          writeFileSync(process.env.OUTPUT+'/.well-known/website-release.json',JSON.stringify({...release,commit:process.env.SOURCE_COMMIT})+'\n');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: concurrency-davetax-${{ steps.source.outputs.case }}
+          path: dist/client
+          include-hidden-files: true
+          retention-days: 3
