@@ -62,9 +62,3 @@ jobs:
           mkdirSync(process.env.OUTPUT+'/.well-known',{recursive:true});
           writeFileSync(process.env.OUTPUT+'/.well-known/website-release.json',JSON.stringify({...release,commit:process.env.SOURCE_COMMIT})+'\n');
           JS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: concurrency-davetax-${{ steps.source.outputs.case }}
-          path: dist/client
-          include-hidden-files: true
-          retention-days: 3
