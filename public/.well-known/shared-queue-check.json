@@ -2,5 +2,6 @@
   "site": "davetax",
   "test_only": true,
   "dave": "independent-dave-edit",
-  "hermes": "independent-hermes-edit"
+  "hermes": "independent-hermes-edit",
+  "queue_retention_probe": "third-event-retained"
 }
