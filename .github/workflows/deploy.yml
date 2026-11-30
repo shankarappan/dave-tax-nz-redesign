@@ -39,7 +39,7 @@ jobs:
             const commit=(await github.rest.repos.getCommit({owner,repo,ref:head})).data;
             if(/\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]/i.test(commit.commit.message)){core.notice('Explicit source-only commit; not auto-publishing');return;}
             try {
-              const response=await fetch(process.env.LIVE_URL+'/.well-known/website-release.json?queue='+Date.now());
+              const response=await fetch(process.env.LIVE_URL+'/.well-known/website-release.json?queue='+Date.now(),{headers:{'User-Agent':'Mozilla/5.0 (compatible; HermesReleaseQueue/1.0)','Cache-Control':'no-cache'}});
               if(response.ok){const marker=await response.json();if(marker.site===process.env.SITE&&marker.commit===head){core.notice('Current source is already live');return;}}
             } catch(_) {core.notice('Public marker unavailable; checking queue instead of inventing completion');}
             const runs=(await github.rest.actions.listWorkflowRuns({owner,repo,workflow_id:'production-queue.yml',head_sha:head,event:'workflow_dispatch',per_page:100})).data.workflow_runs;

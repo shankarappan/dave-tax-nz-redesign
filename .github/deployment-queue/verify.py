@@ -10,6 +10,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
+from edge_beacon import variants as edge_variants
 
 def digest(data):return hashlib.sha256(data).hexdigest()
 
@@ -143,13 +144,15 @@ def verify_once(proof,site,url,policy=None,getter=fetch):
         if not route.startswith('/') or '..' in route.split('/') or any(x in route for x in ['\\','?','#']):raise ValueError('Unsafe public route')
         raw=getter(base+urllib.parse.quote(route,safe='/.-_~')+'?queue_check='+stamp,origin)
         if 'html' in expected:
-            for mode in range(8):
-                clean,_=_restore_cloudflare_email_html(raw,newline_mode=mode);actual=html_content_proof(clean)
-                if all(actual[k]==expected['html'][k] for k in ['algorithm','stable_sha256','normalized_svg_instances']):return
+            for source in edge_variants(raw,site):
+                for mode in range(8):
+                    clean,_=_restore_cloudflare_email_html(source,newline_mode=mode);actual=html_content_proof(clean)
+                    if all(actual[k]==expected['html'][k] for k in ['algorithm','stable_sha256','normalized_svg_instances']):return
             raise ValueError('Public HTML proof mismatch: '+route)
         if route=='/robots.txt' and policy:
-            length=policy.get('prefix_bytes',0)
-            if (isinstance(length,int) and 0<length<len(raw) and digest(raw[:length])==policy.get('prefix_sha256')
+            robot_policy=policy.get('managed_robots',policy)
+            length=robot_policy.get('prefix_bytes',0)
+            if (isinstance(length,int) and 0<length<len(raw) and digest(raw[:length])==robot_policy.get('prefix_sha256')
                     and b'# BEGIN Cloudflare Managed content' in raw[:length] and b'# END Cloudflare Managed Content' in raw[:length]):raw=raw[length:]
         if len(raw)!=expected['bytes'] or digest(raw)!=expected['sha256']:raise ValueError('Public byte proof mismatch: '+route)
     with concurrent.futures.ThreadPoolExecutor(6) as pool:list(pool.map(check,proof['resources'].items()))
