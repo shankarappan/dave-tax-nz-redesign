@@ -101,7 +101,8 @@ def _restore_cloudflare_email_html(raw, newline_mode=0):
 def make_proof(site,output,commit,release):
     if site not in {'mplaw','davetax','consulate'} or not re.fullmatch('[a-f0-9]{40}',commit):raise ValueError('Invalid exact source identity')
     if release.get('site')!=site or not re.fullmatch('[a-f0-9]{64}',str(release.get('tree_sha256'))):raise ValueError('Other-site or invalid release marker')
-    if not re.fullmatch(r'\d{8}T\d{6}-[a-f0-9]{12}',str(release.get('version'))):raise ValueError('Invalid source version')
+    version=release.get('version')
+    if not isinstance(version,str) or not 1<=len(version)<=120 or any(not 32<=ord(c)<127 for c in version):raise ValueError('Invalid source version label')
     output=Path(output);marker={k:release[k] for k in ['site','version','tree_sha256']};marker['commit']=commit
     destination=output/'.well-known/website-release.json';destination.parent.mkdir(parents=True,exist_ok=True);destination.write_text(json.dumps(marker)+'\n')
     resources={}
