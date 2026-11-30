@@ -1,0 +1,88 @@
+name: Protected website production queue
+on:
+  push:
+    branches: ['codex/shared-deployment-queue-20261201']
+permissions:
+  contents: read
+concurrency:
+  group: website-shared-queue-test
+  cancel-in-progress: false
+  queue: max
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      current: ${{ steps.gate.outputs.current }}
+    steps:
+      - uses: actions/github-script@v7
+        id: gate
+        with:
+          script: |
+            if(`${context.repo.owner}/${context.repo.repo}`!=='shankarappan/dave-tax-nz-redesign'||!(context.ref==='refs/heads/codex/shared-deployment-queue-20261201'))throw Error('Unapproved queue source/ref');
+            const head=(await github.rest.git.getRef({...context.repo,ref:'heads/codex/shared-deployment-queue-20261201'})).data.object.sha;
+            core.setOutput('current',head===context.sha?'true':'false');
+            if(head!==context.sha)core.notice('Superseded by newer source; this old run cannot publish');
+      - name: Controlled concurrency test window
+        run: sleep 25
+  build:
+    needs: gate
+    if: needs.gate.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      artifact_commit: ${{ steps.artifact.outputs.artifact_commit }}
+      proof_b64: ${{ steps.artifact.outputs.proof_b64 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:sites
+      - name: Bind complete public output to exact source
+        run: python3 .github/deployment-queue/verify.py make --site davetax --output dist/client
+      - name: Preserve immutable public artifact without Cloudflare credentials
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: davetax
+          OUTPUT: dist/client
+        run: python3 .github/deployment-queue/artifact.py
+  deploy:
+    needs: [gate, build]
+    if: needs.gate.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.artifact_commit }}
+          persist-credentials: false
+      - name: Obtain trusted verification code from exact source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: queue-code
+          sparse-checkout: .github/deployment-queue
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        id: fresh
+        with:
+          script: |
+            const head=(await github.rest.git.getRef({...context.repo,ref:'heads/codex/shared-deployment-queue-20261201'})).data.object.sha;
+            core.setOutput('current',head===context.sha?'true':'false');
+            if(head!==context.sha)core.notice('Source advanced during build; no old artifact will be deployed');
+      - name: Record isolated DaveTax queue artifact
+        run: echo 'DaveTax test build retained; no production deployment requested'
