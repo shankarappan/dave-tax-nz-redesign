@@ -4,5 +4,5 @@
   "test_run": "20261130",
   "test_only": true,
   "dave_change": "dave-preserved-20261201",
-  "telegram_change": "telegram-preserved-20261130"
+  "telegram_change": "unchanged"
 }
