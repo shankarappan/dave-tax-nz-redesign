@@ -1,0 +1,109 @@
+name: Protected website production queue
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Exact immutable source commit
+        required: true
+        type: string
+      publish:
+        description: Publish after fixed checks
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: website-production
+  cancel-in-progress: false
+  queue: max
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      current: ${{ steps.gate.outputs.current }}
+    steps:
+      - uses: actions/github-script@v7
+        id: gate
+        with:
+          script: |
+            if(`${context.repo.owner}/${context.repo.repo}`!=='shankarappan/dave-tax-nz-redesign'||!(context.ref==='refs/tags/queue-release-'+context.sha&&context.payload.inputs.source_commit===context.sha))throw Error('Unapproved queue source/ref');
+            const head=(await github.rest.git.getRef({...context.repo,ref:'heads/main'})).data.object.sha;
+            core.setOutput('current',head===context.sha?'true':'false');
+            if(head!==context.sha)core.notice('Superseded by newer source; this old run cannot publish');
+  build:
+    needs: gate
+    if: needs.gate.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      artifact_commit: ${{ steps.artifact.outputs.artifact_commit }}
+      proof_b64: ${{ steps.artifact.outputs.proof_b64 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:sites
+      - name: Bind complete public output to exact source
+        run: python3 .github/deployment-queue/verify.py make --site davetax --output dist/client
+      - name: Preserve immutable public artifact without Cloudflare credentials
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: davetax
+          OUTPUT: dist/client
+        run: python3 .github/deployment-queue/artifact.py
+  deploy:
+    needs: [gate, build]
+    if: needs.gate.outputs.current == 'true' && inputs.publish == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: github-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.artifact_commit }}
+          persist-credentials: false
+      - name: Obtain trusted verification code from exact source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: queue-code
+          sparse-checkout: .github/deployment-queue
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        id: fresh
+        with:
+          script: |
+            const head=(await github.rest.git.getRef({...context.repo,ref:'heads/main'})).data.object.sha;
+            core.setOutput('current',head===context.sha?'true':'false');
+            if(head!==context.sha)core.notice('Source advanced during build; no old artifact will be deployed');
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.fresh.outputs.current == 'true'
+        id: pages_artifact
+        with:
+          path: website
+          retention-days: 1
+      - uses: actions/configure-pages@v5
+        if: steps.fresh.outputs.current == 'true'
+      - uses: actions/deploy-pages@v4
+        if: steps.fresh.outputs.current == 'true'
+        id: deployment
+      - name: Verify exact public release and every built public resource
+        if: steps.fresh.outputs.current == 'true'
+        env:
+          EXPECTED_PROOF_B64: ${{ needs.build.outputs.proof_b64 }}
+        run: python3 queue-code/.github/deployment-queue/verify.py verify --site davetax --url https://davetaxnz.nz --policy queue-code/.github/deployment-queue/policy.json

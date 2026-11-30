@@ -5,50 +5,48 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish this exact revision after review
+        description: Queue the current main revision for production
         type: boolean
         default: false
+  schedule:
+    - cron: '17,47 * * * *'
 permissions:
-  contents: read
+  contents: write
+  actions: write
 concurrency:
-  group: website-production
+  group: website-queue-router
   cancel-in-progress: false
+  queue: max
 jobs:
-  build:
+  enqueue:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test:sites
-      - name: Record exact release in static output
+      - uses: actions/github-script@v7
         env:
-          OUTPUT: dist/client
-        run: |
-          node --input-type=module <<'JS'
-          import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
-          const release = JSON.parse(readFileSync('.website-release.json', 'utf8'));
-          mkdirSync(process.env.OUTPUT + '/.well-known', {recursive: true});
-          writeFileSync(process.env.OUTPUT + '/.well-known/website-release.json', JSON.stringify({site: release.site, version: release.version, tree_sha256: release.tree_sha256, commit: process.env.GITHUB_SHA}) + '\n');
-          JS
-      - uses: actions/upload-pages-artifact@v3
+          SITE: davetax
+          LIVE_URL: https://davetaxnz.nz
+          DO_PUBLISH: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
         with:
-          path: dist/client
-  deploy:
-    needs: build
-    if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]')) || (github.event_name == 'workflow_dispatch' && inputs.publish == true)
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/configure-pages@v5
-      - uses: actions/deploy-pages@v4
-        id: deployment
+          script: |
+            const {owner,repo}=context.repo;
+            const expected='shankarappan/dave-tax-nz-redesign';
+            if(`${owner}/${repo}`!==expected) throw Error('Other repository rejected');
+            if(process.env.DO_PUBLISH!=='true'){core.notice('Validation-only request; no production release queued');return;}
+            const head=(await github.rest.git.getRef({owner,repo,ref:'heads/main'})).data.object.sha;
+            if(context.eventName==='push'&&context.sha!==head){core.notice('Newer source already contains this event; latest head will be queued');return;}
+            const commit=(await github.rest.repos.getCommit({owner,repo,ref:head})).data;
+            if(/\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]/i.test(commit.commit.message)){core.notice('Explicit source-only commit; not auto-publishing');return;}
+            try {
+              const response=await fetch(process.env.LIVE_URL+'/.well-known/website-release.json?queue='+Date.now());
+              if(response.ok){const marker=await response.json();if(marker.site===process.env.SITE&&marker.commit===head){core.notice('Current source is already live');return;}}
+            } catch(_) {core.notice('Public marker unavailable; checking queue instead of inventing completion');}
+            const runs=(await github.rest.actions.listWorkflowRuns({owner,repo,workflow_id:'production-queue.yml',head_sha:head,event:'workflow_dispatch',per_page:100})).data.workflow_runs;
+            if(runs.some(r=>['queued','in_progress','waiting','pending','requested'].includes(r.status))){core.notice('This exact source is already queued');return;}
+            if(context.eventName==='schedule'&&runs.filter(r=>r.conclusion==='failure').length>=3){core.setFailed('Current source failed three queued attempts; preserve the request and fix the reported build/deployment failure');return;}
+            const tag='queue-release-'+head;
+            try {await github.rest.git.createRef({owner,repo,ref:'refs/tags/'+tag,sha:head});}
+            catch(error){if(error.status!==422)throw error;const existing=(await github.rest.git.getRef({owner,repo,ref:'tags/'+tag})).data.object;if(existing.type!=='commit'||existing.sha!==head)throw Error('Immutable release tag mismatch');}
+            await github.rest.actions.createWorkflowDispatch({owner,repo,workflow_id:'production-queue.yml',ref:tag,inputs:{source_commit:head,publish:'true'}});
+            core.notice('Queued exact release '+head);

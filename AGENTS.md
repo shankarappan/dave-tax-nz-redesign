@@ -35,3 +35,13 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 ## Client direction, 29 October 2026
 Homepage and complete archive must show newest original publication dates first, including media coverage and podcasts. Do not promote older podcasts above newer reporting or change original dates to imply freshness.
+
+## Shared publishing queue — 1 December 2026
+
+Read `.github/deployment-queue/SHARED-DEPLOYMENT.md` before any publication or
+undo. Dave's ChatGPT and Hermes share this repository's latest `main` and its
+serialized GitHub Actions production queue. Preserve other editors' changes;
+use normal fast-forward/CAS pushes. Do not upload directly to Cloudflare, run a
+separate deployment workflow, force-push, or restore an old full tree to undo one
+change. Wait for complete public verification before claiming completion.
+Hermes retains exact native candidate approval, roles, history and targeted undo.
