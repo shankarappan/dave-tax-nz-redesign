@@ -1,7 +1,6 @@
 name: Protected website production queue
 on:
-  push:
-    branches: ['codex/shared-deployment-queue-20261201']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

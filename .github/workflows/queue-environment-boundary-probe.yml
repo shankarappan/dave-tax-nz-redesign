@@ -1,0 +1,16 @@
+name: Shared queue environment boundary probe
+on:
+  push:
+    branches: ['codex/shared-deployment-queue-20261201']
+    paths: ['.github/workflows/queue-environment-boundary-probe.yml']
+permissions: {}
+jobs:
+  must_be_denied:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: github-pages
+    steps:
+      - name: Must never reach a runner outside queue release tags
+        run: |
+          echo ENVIRONMENT_POLICY_NOT_ENFORCED
+          exit 1
