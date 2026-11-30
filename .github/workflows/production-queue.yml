@@ -89,8 +89,18 @@ jobs:
         with:
           script: |
             const head=(await github.rest.git.getRef({...context.repo,ref:'heads/main'})).data.object.sha;
-            core.setOutput('current',head===context.sha?'true':'false');
-            if(head!==context.sha)core.notice('Source advanced during build; no old artifact will be deployed');
+            if(head!==context.sha){core.setOutput('current','false');core.notice('Source advanced during build; no old artifact will be deployed');return;}
+            const response=await fetch('https://davetaxnz.nz/.well-known/website-release.json?queue_base='+Date.now(),{headers:{'User-Agent':'Mozilla/5.0 (compatible; HermesReleaseQueue/1.0)','Cache-Control':'no-cache'},redirect:'error',signal:AbortSignal.timeout(25000)});
+            if(!response.ok)throw Error('Current public release identity unavailable; no upload attempted');
+            const raw=await response.text();if(raw.length>16384)throw Error('Oversized public release identity');
+            const live=JSON.parse(raw);
+            if(live.site!=='davetax'||! /^[a-f0-9]{40}$/.test(live.commit||''))throw Error('Other-site or invalid live release; no upload attempted');
+            if(live.commit!==context.sha){
+              const comparison=(await github.request('GET /repos/{owner}/{repo}/compare/{basehead}',{...context.repo,basehead:live.commit+'...'+context.sha})).data;
+              if(!['ahead','identical'].includes(comparison.status)||comparison.merge_base_commit?.sha!==live.commit)throw Error('This source omits newer live work; preserve that release and reconcile the canonical source before publishing');
+            }
+            core.notice('Current live release is included in this queued source');
+            core.setOutput('current','true');
       - uses: actions/upload-pages-artifact@v3
         if: steps.fresh.outputs.current == 'true'
         id: pages_artifact
