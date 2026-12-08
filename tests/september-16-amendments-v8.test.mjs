@@ -5,13 +5,27 @@ import { archiveArticles, articles } from "../src/articles.js";
 
 const readPage = (path) => readFile(new URL(`../dist/client/${path}`, import.meta.url), "utf8");
 
-test("border-arrest article links its consultation URL", async () => {
-  const article = articles.find(({ slug }) => slug === "can-ird-arrest-me-at-the-border-over-my-student-loan");
-  assert.match(article.contentHtml, /href="\/book-a-consultation\/">davetaxnz\.nz\/book-a-consultation<\/a>/);
 
-  const html = await readPage("articles-media/can-ird-arrest-me-at-the-border-over-my-student-loan/index.html");
-  assert.match(html, /href="\/book-a-consultation\/">davetaxnz\.nz\/book-a-consultation<\/a>/);
+const ids = [
+  "can-ird-arrest-me-at-the-border-over-my-student-loan",
+  "i-live-in-australia-and-my-nz-student-loan-has-doubled-what-can-i-do",
+  "student-loan-border-arrest",
+  "overseas-student-loan-default-deal",
+];
+test("archived student-loan articles explain warrants and link directly to contact", async () => {
+  for (const slug of ids) {
+    const article = articles.find((item) => item.slug === slug);
+    const html = await readPage("articles-media/" + slug + "/index.html");
+    for (const output of [article.contentHtml, html]) {
+      assert.match(output, /href="\/#contact">contact (?:Dave|me)/i);
+      assert.match(output, /DLM5991316/);
+      assert.doesNotMatch(output, /guaranteed safe passage|to guarantee safe passage|arrange a safe passage agreement|arrests are becoming more frequent|href="\/book-a-consultation\/">davetaxnz\.nz\/book-a-consultation/i);
+    }
+  }
+  assert.match(articles.find((item) => item.slug === ids[1]).contentHtml, /contact and identity details, not income/);
+  assert.match(await readPage("index.html"), /\bid="contact"/);
 });
+
 
 test("requested podcast pages link Related information to DaveTax contact", async () => {
   const slugs = [
