@@ -7,6 +7,19 @@ import { homeVoiceArticles } from "./homeVoiceArticles.js";
 // Keep publisher titles, dates and source URLs exact.
 const externalArticles = [
   {
+    slug: "before-ird-says-no-to-a-tax-repayment-plan",
+    subject: "IRD Tax Debt",
+    type: "Articles by Dave",
+    publication: "Interest.co.nz",
+    author: "Dave Ananth",
+    relationship: "Opinion article written by Dave Ananth",
+    date: "12 December 2026",
+    isoDate: "2026-12-12",
+    title: "Before IRD says no to a tax repayment plan ...",
+    summary: "A company owes Inland Revenue $300,000 and offers $50,000 up front. Dave Ananth looks at what liquidation would recover, who carries the cost if the plan fails, and what Inland Revenue should ask before turning down the offer.",
+    sourceUrl: "https://www.interest.co.nz/business/141504/dave-ananth-asks-what-inland-revenue-and-company%E2%80%99s-advisers-should-discuss",
+  },
+  {
     slug: "overseas-study-nz-student-loan-interest-exemption",
     subject: "Student Loans",
     type: "Articles by Dave",
