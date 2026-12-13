@@ -7,6 +7,19 @@ import { homeVoiceArticles } from "./homeVoiceArticles.js";
 // Keep publisher titles, dates and source URLs exact.
 const externalArticles = [
   {
+    slug: "student-loan-settlements-why-discretion-makes-financial-sense",
+    subject: "Student Loans",
+    type: "Articles by Dave",
+    publication: "Interest.co.nz",
+    author: "Dave Ananth",
+    relationship: "Opinion article written by Dave Ananth",
+    date: "13 December 2026",
+    isoDate: "2026-12-13",
+    title: "$11.3 mln in student loan settlements: Why discretion makes financial sense",
+    summary: "Inland Revenue reached 409 student loan settlements by 30 September, with $11.3 million in agreed repayments. Many of those deals used powers Inland Revenue already had. Dave Ananth looks at what the new interest relief power adds, and why the figures to watch are actual repayments and the cost of collecting them.",
+    sourceUrl: "https://www.interest.co.nz/business/141510/dave-ananth-examines-first-six-months-new-student-loan-interest-remission-power-and",
+  },
+  {
     slug: "before-ird-says-no-to-a-tax-repayment-plan",
     subject: "IRD Tax Debt",
     type: "Articles by Dave",
