@@ -50,7 +50,8 @@ test("archive and privacy are separately prerendered", async () => {
 
 test("complete testimonial archive is prerendered with inline disclosure controls", async () => {
   const html = await readFile(new URL("../dist/client/testimonials/index.html", import.meta.url), "utf8");
-  assert.equal((html.match(/class="testimonial-card"/g) ?? []).length, 43);
+  assert.equal((html.match(/class="testimonial-card"/g) ?? []).length, 44);
+  assert.match(html, /Dave was incredibly professional, kind, empathetic and understanding/);
   assert.match(html, /Annette Flintham/);
   assert.match(html, /revived my trust in human nature/);
   assert.match(html, /Michael Bolton/);
@@ -59,7 +60,7 @@ test("complete testimonial archive is prerendered with inline disclosure control
   assert.match(html, /student loan version of the doctor being winched down at a confused scene/);
   assert.match(html, /Chelsea Bernal/);
   assert.match(html, /Fenella Hodgkinson/);
-  assert.match(html, /aria-controls="testimonial-0"/);
+  assert.match(html, /aria-controls="testimonial-1"/);
   assert.match(html, /Some reviews were originally published while Dave was at Stace Hammond/);
   assert.match(html, /No outcome or timeframe can be guaranteed/);
 });
