@@ -7,6 +7,19 @@ import { homeVoiceArticles } from "./homeVoiceArticles.js";
 // Keep publisher titles, dates and source URLs exact.
 const externalArticles = [
   {
+    slug: "ten-clients-are-not-a-qualification",
+    subject: "Tax Policy",
+    type: "Articles by Dave",
+    publication: "Interest.co.nz",
+    author: "Dave Ananth",
+    relationship: "Opinion article written by Dave Ananth",
+    date: "24 December 2026",
+    isoDate: "2026-12-24",
+    title: "Ten clients are not a qualification",
+    summary: "What should taxpayers be able to expect from a tax agent? Dave Ananth argues for recognising experienced practitioners alongside minimum standards, continuing education and accountability.",
+    sourceUrl: "https://www.interest.co.nz/business/141612/dave-ananth-examines-why-inland-revenue-deferred-replacing-ten-client-rule-and",
+  },
+  {
     slug: "student-loan-settlements-why-discretion-makes-financial-sense",
     subject: "Student Loans",
     type: "Articles by Dave",
