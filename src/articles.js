@@ -1,3 +1,4 @@
+import { queuedArchiveArticles } from "./queuedArchiveArticles.js";
 import { clientMedia } from "./clientMedia.js";
 import { applyProfileAuditCorrections } from "./editorial-corrections.js";
 import { wordpressArticles } from "./wordpressArticles.js";
@@ -276,7 +277,7 @@ function applySeptemberV8Amendments(article) {
   return contentHtml === article.contentHtml ? article : { ...article, contentHtml };
 }
 
-const assembledArticles = [...wordpressArticles, ...externalArticles, ...homeVoiceArticles, ...clientMedia]
+const assembledArticles = [...queuedArchiveArticles, ...wordpressArticles, ...externalArticles, ...homeVoiceArticles, ...clientMedia]
   .map(applySeptemberV8Amendments)
   .map(applyProfileAuditCorrections)
   .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
