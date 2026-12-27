@@ -5,6 +5,7 @@ const dates = {
   "dave-ananth-student-loan-enforcement-newstalk": "2025-07-04",
   "davetaxnz-student-loan-repayment-challenges": "2026-03-09",
   "tax-debt-enforcement-timing": "2026-02-17",
+  "malaysia-needs-gst-again": "2026-08-17",
 };
 export function applyProfileAuditCorrections(article) {
   const originalDate = dates[article.slug];
@@ -18,6 +19,9 @@ export function applyProfileAuditCorrections(article) {
   if (article.slug === "ird-tax-debt-negotiation-beats-liquidation") article = { ...article,
     title: "IRD Tax Debt Negotiation: When It May Be an Alternative to Liquidation",
     summary: "For a viable business, a credible tax-debt proposal may offer an alternative to liquidation. The available options depend on the evidence, current compliance and Inland Revenue’s decisions." };
+  if (article.slug === "malaysia-needs-gst-again") article = { ...article,
+    title: "Malaysia needs GST again",
+    author: "Dave Ananth" };
   return applyBorrowerCorrections(article);
 }
 
