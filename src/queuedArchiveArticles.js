@@ -493,7 +493,7 @@ export const queuedArchiveArticles = [
   },
   {
     "slug": "gst-35-years-of-new-zealand-experience-and-counting",
-    "subject": "Other Commentary",
+    "subject": "Tax Policy",
     "type": "Media Coverage",
     "publication": "Gulati Institute of Finance and Taxation, Kerala global webinar",
     "relationship": "Dave Ananth and Patrick Wilson presented at the Kerala webinar on 12–13 November 2021. Venkat Raman reported on the seminar in Indian Newslink on 15 November, page 17.",
@@ -502,6 +502,10 @@ export const queuedArchiveArticles = [
     "title": "GST: 35 years of New Zealand experience and counting",
     "summary": "Dave Ananth and Patrick Wilson presented at the Kerala webinar on 12–13 November 2021. Venkat Raman reported on the seminar in Indian Newslink on 15 November, page 17.",
     "sourceUrl": "https://admin.indiannewslink.co.nz/uploads/INL_473_NOVEMBER_15_2021_0238465202.pdf#page=17",
+    "programme": {
+      "url": "https://www.gift.res.in/wp-content/uploads/2024/10/International_Seminar_-_Indias_Experience_with_GST.pdf",
+      "caption": "Programme for GIFT’s International Seminar on India’s Experience with GST, 12–13 November 2021."
+    },
     "dateLabel": "Event or reporting period"
   },
   {
